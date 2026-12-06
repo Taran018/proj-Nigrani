@@ -3,9 +3,10 @@ import { GetServerSideProps, InferGetServerSidePropsType } from 'next';
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { motion, MotionConfig } from 'framer-motion';
-import { fetchDashboardData, fetchDashboardV2 } from '@/lib/api';
-import { DashboardData, DashboardResponseV2, AIInsight } from '@/lib/types';
+import { fetchDashboardData, fetchDashboardV2, fetchHistorical16Dashboard } from '@/lib/api';
+import { DashboardData, DashboardResponseV2, Historical16DashboardResponse, AIInsight } from '@/lib/types';
 import { Mplads17Dossier } from '@/components/dashboard/Mplads17Dossier';
+import { Mplads16HistoricalDossier } from '@/components/dashboard/Mplads16HistoricalDossier';
 import BarChart from '@/components/dashboard/BarChart';
 import ExpenditureTable from '@/components/dashboard/ExpenditureTable';
 import QuickAccess from '@/components/dashboard/QuickAccess';
@@ -195,7 +196,15 @@ const SectionHeader: React.FC<SectionHeaderProps> = ({ id, title, subtitle, icon
 );
 
 // --- Main Dashboard Page ---
-const DashboardPage = ({ data, v2Data, v2Error, term, apiUrl }: InferGetServerSidePropsType<typeof getServerSideProps>) => {
+const DashboardPage = ({ data, v2Data, h16Data, v2Error, term, apiUrl }: InferGetServerSidePropsType<typeof getServerSideProps>) => {
+  if (term === 160 && h16Data) {
+    return (
+      <>
+        <Head><title>{h16Data.constituency_name} (16th LS Historical) — Project Nigrani</title></Head>
+        <Mplads16HistoricalDossier data={h16Data} />
+      </>
+    );
+  }
   if (term === 17) {
     if (v2Error) {
       return (
@@ -680,14 +689,26 @@ const DashboardPage = ({ data, v2Data, v2Error, term, apiUrl }: InferGetServerSi
 export const getServerSideProps: GetServerSideProps<{
   data: DashboardData | null;
   v2Data: DashboardResponseV2 | null;
+  h16Data: Historical16DashboardResponse | null;
   v2Error: string | null;
   term: number;
   constituencyId: number;
   apiUrl: string;
 }> = async (context) => {
   const { constituency: slug } = context.params as { constituency: string };
-  const termParam = context.query.term === '17' ? 17 : 16;
+  const qTerm = context.query.term;
+  const termParam = qTerm === '17' ? 17 : qTerm === '16h' ? 160 : 16;
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
+
+  if (termParam === 160) {
+    try {
+      const h16Data = await fetchHistorical16Dashboard(slug);
+      if (!h16Data) return { notFound: true };
+      return { props: { data: null, v2Data: null, h16Data, v2Error: null, term: 160, constituencyId: h16Data.constituency_id ?? 0, apiUrl } };
+    } catch (err: unknown) {
+      return { props: { data: null, v2Data: null, h16Data: null, v2Error: err instanceof Error ? err.message : 'Failed to load 16th LS historical dossier.', term: 160, constituencyId: 0, apiUrl } };
+    }
+  }
 
   if (termParam === 17) {
     try {
@@ -697,6 +718,7 @@ export const getServerSideProps: GetServerSideProps<{
         props: {
           data: null,
           v2Data,
+          h16Data: null,
           v2Error: null,
           term: 17,
           constituencyId: v2Data.constituency_id ?? 0,
@@ -708,6 +730,7 @@ export const getServerSideProps: GetServerSideProps<{
         props: {
           data: null,
           v2Data: null,
+          h16Data: null,
           v2Error: err instanceof Error ? err.message : 'Failed to load 17th Lok Sabha dossier.',
           term: 17,
           constituencyId: 0,
@@ -724,6 +747,7 @@ export const getServerSideProps: GetServerSideProps<{
     props: {
       data,
       v2Data: null,
+      h16Data: null,
       v2Error: null,
       term: 16,
       constituencyId: data.id,

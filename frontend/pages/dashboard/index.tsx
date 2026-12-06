@@ -1,9 +1,10 @@
 import Head from 'next/head';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
-import { fetchConstituencies, fetchConstituenciesV2, Constituency, ConstituencySummaryV2 } from '../../lib/api';
+import { fetchConstituencies, fetchConstituenciesV2, fetchHistorical16Constituencies, Constituency, ConstituencySummaryV2, Historical16ConstituencySummary } from '../../lib/api';
 import ConstituencyTable from '../../components/dashboard/ConstituencyTable';
 import { Mplads17Directory } from '../../components/dashboard/Mplads17Directory';
+import { Mplads16HistoricalDirectory } from '../../components/dashboard/Mplads16HistoricalDirectory';
 import { PageSpinner } from '../../components/ui/PageSpinner';
 
 // --- Icons ---
@@ -94,11 +95,15 @@ export default function DashboardDirectory({
   const [constituencies] = useState<Constituency[]>(initialConstituencies);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
-  const [selectedTerm, setSelectedTerm] = useState<'16' | '17'>('16');
+  const [selectedTerm, setSelectedTerm] = useState<'16' | '16h' | '17'>('16');
   const [v2Data, setV2Data] = useState<ConstituencySummaryV2[]>([]);
   const [v2Loading, setV2Loading] = useState(false);
   const [v2Error, setV2Error] = useState<string | null>(null);
   const [v2Fetched, setV2Fetched] = useState(false);
+  const [h16Data, setH16Data] = useState<Historical16ConstituencySummary[]>([]);
+  const [h16Loading, setH16Loading] = useState(false);
+  const [h16Error, setH16Error] = useState<string | null>(null);
+  const [h16Fetched, setH16Fetched] = useState(false);
 
   const loadV2 = useCallback(async () => {
     setV2Loading(true);
@@ -114,24 +119,38 @@ export default function DashboardDirectory({
     }
   }, []);
 
+  const loadH16 = useCallback(async () => {
+    setH16Loading(true);
+    setH16Error(null);
+    setH16Fetched(true);
+    try {
+      const rows = await fetchHistorical16Constituencies();
+      setH16Data(rows);
+    } catch (err: unknown) {
+      setH16Error(err instanceof Error ? err.message : 'Failed to load 16th LS historical data.');
+    } finally {
+      setH16Loading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!router.isReady) return;
     if (router.query.term === '17') {
       setSelectedTerm('17');
-      if (!v2Fetched) {
-        loadV2();
-      }
+      if (!v2Fetched) loadV2();
+    } else if (router.query.term === '16h') {
+      setSelectedTerm('16h');
+      if (!h16Fetched) loadH16();
     } else {
       setSelectedTerm('16');
     }
-  }, [router.isReady, router.query.term, v2Fetched, loadV2]);
+  }, [router.isReady, router.query.term, v2Fetched, h16Fetched, loadV2, loadH16]);
 
-  const handleTermChange = (term: '16' | '17') => {
+  const handleTermChange = (term: '16' | '16h' | '17') => {
     setSelectedTerm(term);
-    router.replace(term === '17' ? '/dashboard?term=17' : '/dashboard', undefined, { shallow: true });
-    if (term === '17' && !v2Fetched) {
-      loadV2();
-    }
+    router.replace(term === '16' ? '/dashboard' : `/dashboard?term=${term}`, undefined, { shallow: true });
+    if (term === '17' && !v2Fetched) loadV2();
+    if (term === '16h' && !h16Fetched) loadH16();
   };
 
   const stats = useMemo(() => {
@@ -208,6 +227,17 @@ export default function DashboardDirectory({
             </button>
             <button
               type="button"
+              onClick={() => handleTermChange('16h')}
+              className={`px-3 py-1.5 rounded text-xs font-medium transition-colors ${
+                selectedTerm === '16h'
+                  ? 'bg-[#355C48] text-white'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              16th LS (Historical)
+            </button>
+            <button
+              type="button"
               onClick={() => handleTermChange('17')}
               className={`px-3 py-1.5 rounded text-xs font-medium transition-colors ${
                 selectedTerm === '17'
@@ -220,7 +250,28 @@ export default function DashboardDirectory({
           </div>
         </header>
 
-        {selectedTerm === '17' ? (
+        {selectedTerm === '16h' ? (
+          <div className="space-y-4">
+            <div className="relative w-full md:max-w-sm">
+              <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--text-muted)] pointer-events-none" />
+              <input
+                type="text"
+                aria-label="Search 16th Lok Sabha historical constituencies"
+                placeholder="Search by constituency or 16th LS MP..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-8 pr-8 py-2 sm:py-1.5 text-xs sm:text-sm bg-[var(--card)] border border-[var(--border)] rounded-md text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
+              />
+            </div>
+            <Mplads16HistoricalDirectory
+              data={h16Data}
+              loading={h16Loading}
+              error={h16Error}
+              searchTerm={searchTerm}
+              onRetry={loadH16}
+            />
+          </div>
+        ) : selectedTerm === '17' ? (
           <div className="space-y-4">
             <div className="relative w-full md:max-w-sm">
               <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--text-muted)] pointer-events-none" />

@@ -1,5 +1,19 @@
-import { Constituency, DashboardData, ConstituencySummaryV2, DashboardResponseV2 } from './types';
-export type { Constituency, DashboardData, ConstituencySummaryV2, DashboardResponseV2 };
+import {
+  Constituency,
+  DashboardData,
+  ConstituencySummaryV2,
+  DashboardResponseV2,
+  Historical16ConstituencySummary,
+  Historical16DashboardResponse,
+} from './types';
+export type {
+  Constituency,
+  DashboardData,
+  ConstituencySummaryV2,
+  DashboardResponseV2,
+  Historical16ConstituencySummary,
+  Historical16DashboardResponse,
+};
 import getConfig from 'next/config';
 
 const config = getConfig();
@@ -141,6 +155,27 @@ export const fetchDashboardV2 = async (slug: string, term = 17): Promise<Dashboa
   if (res.status === 404) return null;
   if (!res.ok) {
     throw new Error(`Failed to load 17th Lok Sabha dashboard (HTTP ${res.status})`);
+  }
+  return res.json();
+};
+
+export const fetchHistorical16Constituencies = async (): Promise<Historical16ConstituencySummary[]> => {
+  const res = await fetch(`${API_URL}/api/v2/historical-16ls/constituencies`, {
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to load 16th LS historical summaries (HTTP ${res.status})`);
+  }
+  return res.json();
+};
+
+export const fetchHistorical16Dashboard = async (slug: string): Promise<Historical16DashboardResponse | null> => {
+  const res = await fetch(`${API_URL}/api/v2/historical-16ls/dashboard/${encodeURIComponent(slug)}`, {
+    signal: AbortSignal.timeout(5000),
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error(`Failed to load 16th LS historical dossier (HTTP ${res.status})`);
   }
   return res.json();
 };

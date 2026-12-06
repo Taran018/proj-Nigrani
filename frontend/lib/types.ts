@@ -75,6 +75,67 @@ export interface ConstituencySummaryV2 {
   source_dataset: string;
 }
 
+// --- API v2 Historical 16th LS Types ---
+export interface Historical16MPItem {
+  mp_name: string;
+  district: string | null;
+  total_entitlement_inr: number | null;
+  total_goi_release_inr: number | null;
+  release_pending_inr: number | null;
+  unsanctioned_balance_inr: number | null;
+  unspent_balance_inr: number | null;
+  last_inst_number: string | null;
+  last_inst_year: string | null;
+  last_release_date: string | null;
+  pending_installments: string | null;
+  reasons_for_not_rel: string | null;
+}
+
+export interface Historical16Indicator {
+  id: string;
+  title: string;
+  severity: string;
+  finding: string;
+  supporting_figures: string;
+}
+
+export interface Historical16ConstituencySummary {
+  constituency_id: number | null;
+  constituency_name: string;
+  url_slug: string;
+  state: string;
+  lok_sabha_number: number;
+  data_source_type: string;
+  mp_names: string[];
+  total_entitlement_inr: number | null;
+  total_goi_release_inr: number | null;
+  release_pending_inr: number | null;
+  unspent_balance_inr: number | null;
+  reasons_for_not_rel: string | null;
+  as_on_date: string;
+  verification_status: string;
+}
+
+export interface Historical16DashboardResponse {
+  constituency_id: number | null;
+  constituency_name: string;
+  url_slug: string;
+  state: string;
+  parliamentary_term: string;
+  lok_sabha_number: number;
+  data_source_type: string;
+  as_on_date: string;
+  verification_status: string;
+  source_dataset: string;
+  mp_records: Historical16MPItem[];
+  total_entitlement_inr: number | null;
+  total_goi_release_inr: number | null;
+  release_pending_inr: number | null;
+  unsanctioned_balance_inr: number | null;
+  unspent_balance_inr: number | null;
+  forensic_indicators: Historical16Indicator[];
+}
+
 export interface ImplementingAgencySummaryV2 {
   id: number;
   ida_name: string;
@@ -121,4 +182,65 @@ export interface DashboardResponseV2 {
   data_coverage_notice: string;
   verification_status: string;
   source_dataset: string;
+}
+
+// --- API v2 Historical 16th LS Types ---
+export interface Historical16MPItem {
+  mp_name: string;
+  district: string | null;
+  total_entitlement_inr: number | null;
+  total_goi_release_inr: number | null;
+  release_pending_inr: number | null;
+  unsanctioned_balance_inr: number | null;
+  unspent_balance_inr: number | null;
+  last_inst_number: string | null;
+  last_inst_year: string | null;
+  last_release_date: string | null;
+  pending_installments: string | null;
+  reasons_for_not_rel: string | null;
+}
+
+export interface Historical16Indicator {
+  id: string;
+  title: string;
+  severity: string;
+  finding: string;
+  supporting_figures: string;
+}
+
+export interface Historical16ConstituencySummary {
+  constituency_id: number | null;
+  constituency_name: string;
+  url_slug: string;
+  state: string;
+  lok_sabha_number: number;
+  data_source_type: string;
+  mp_names: string[];
+  total_entitlement_inr: number | null;
+  total_goi_release_inr: number | null;
+  release_pending_inr: number | null;
+  unspent_balance_inr: number | null;
+  reasons_for_not_rel: string | null;
+  as_on_date: string;
+  verification_status: string;
+}
+
+export interface Historical16DashboardResponse {
+  constituency_id: number | null;
+  constituency_name: string;
+  url_slug: string;
+  state: string;
+  parliamentary_term: string;
+  lok_sabha_number: number;
+  data_source_type: string;
+  as_on_date: string;
+  verification_status: string;
+  source_dataset: string;
+  mp_records: Historical16MPItem[];
+  total_entitlement_inr: number | null;
+  total_goi_release_inr: number | null;
+  release_pending_inr: number | null;
+  unsanctioned_balance_inr: number | null;
+  unspent_balance_inr: number | null;
+  forensic_indicators: Historical16Indicator[];
 }

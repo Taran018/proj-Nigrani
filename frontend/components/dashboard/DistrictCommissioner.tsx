@@ -79,6 +79,7 @@ export const DistrictCommissioner: React.FC<DistrictCommissionerProps> = ({
           constituency_name: constituencyName,
           constituency_profile: profile,
           total_budget: budgetCap,
+          policy_model: selectedModel,
         }),
       });
 
@@ -89,40 +90,8 @@ export const DistrictCommissioner: React.FC<DistrictCommissionerProps> = ({
       const result = await response.json();
       setOptimalBudget(result.optimal_allocation);
     } catch (err: unknown) {
-      console.warn('API budget simulation error:', err);
-      // Fallback structured simulation matching the policy model
-      setOptimalBudget([
-        {
-          category: 'Drinking Water & Sanitation',
-          amount: budgetCap * 0.35,
-          justification: 'High groundwater depletion and fluoride concentration in rural clusters necessitate priority RO filtration infrastructure.',
-          example_project: 'Decentralized solar-powered RO water ATMs across 24 high-need Gram Panchayats',
-        },
-        {
-          category: 'Health & Primary Clinics',
-          amount: budgetCap * 0.25,
-          justification: 'Addressing primary healthcare deficits and infant vaccination infrastructure at the taluk level.',
-          example_project: 'Upgradation of 8 Primary Health Centers with diagnostic equipment and cold-chain storage',
-        },
-        {
-          category: 'Education Infrastructure',
-          amount: budgetCap * 0.20,
-          justification: 'Bridging digital classrooms and gender-segregated sanitation facilities in government senior secondary schools.',
-          example_project: 'Smart digital science laboratories and girls sanitation complexes in 16 high schools',
-        },
-        {
-          category: 'Roads & Rural Connectivity',
-          amount: budgetCap * 0.15,
-          justification: 'All-weather farm-to-market feeder connectivity to prevent agricultural transit losses during monsoons.',
-          example_project: 'Black-topped feeder roads connecting agricultural mandis with highway corridors',
-        },
-        {
-          category: 'Community Infrastructure',
-          amount: budgetCap * 0.05,
-          justification: 'Shared skill training centers for youth and women self-help agricultural cooperatives.',
-          example_project: 'Gram Panchayat multipurpose community training and skill center',
-        },
-      ]);
+      setError(err instanceof Error ? err.message : 'Failed to generate budget allocation.');
+      setOptimalBudget(null);
     } finally {
       setIsGenerating(false);
     }
@@ -238,9 +207,19 @@ export const DistrictCommissioner: React.FC<DistrictCommissionerProps> = ({
       </div>
 
       {error && (
-        <div className="p-3 bg-[var(--danger-bg)] border border-[var(--danger-border)] rounded-md text-xs text-[var(--danger-text)] flex items-center justify-between">
+        <div className="p-3 bg-[var(--danger-bg)] border border-[var(--danger-border)] rounded-md text-xs text-[var(--danger-text)] flex items-center justify-between gap-3">
           <span>{error}</span>
-          <button onClick={() => setError(null)} className="font-semibold">✕</button>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <button
+              type="button"
+              onClick={handleGenerateBudget}
+              disabled={isGenerating}
+              className="px-2.5 py-1 rounded bg-[#355C48] text-white font-medium hover:opacity-90 disabled:opacity-50"
+            >
+              Retry
+            </button>
+            <button type="button" onClick={() => setError(null)} className="font-semibold">✕</button>
+          </div>
         </div>
       )}
 
