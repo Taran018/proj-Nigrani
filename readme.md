@@ -1,4 +1,4 @@
-# NetāNomics: The AI-Powered Public Accountability Platform
+# Project Nigrani: The AI-Powered Public Accountability Platform
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
@@ -6,7 +6,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Google Gemini](https://img.shields.io/badge/Google%20Gemini-8E75B8?style=for-the-badge&logo=google&logoColor=white)](https://ai.google/discover/gemini/)
 
-**Netā-Nomics is a full-stack, AI-driven platform designed to close the transparency gap in Indian public finance. It transforms thousands of opaque, unstructured MPLADS expenditure reports into a searchable, interactive, and actionable national database.**
+**Project Nigrani is a full-stack, AI-driven platform designed to close the transparency gap in Indian public finance. It transforms opaque, unstructured MPLADS expenditure reports and multi-term parliamentary datasets into a searchable, interactive, and actionable public accountability database.**
 
 ---
 
@@ -24,32 +24,30 @@ For journalists, researchers, and citizens, trying to follow the money is a near
 
 ## 2. Our Solution: An End-to-End AI Pipeline
 
-Netā-Nomics is not just a dashboard; it's a complete, automated pipeline that turns chaos into clarity. It provides a single source of truth for public spending and empowers users to take meaningful action.
+Project Nigrani is not just a dashboard; it's a complete, automated pipeline that turns chaos into clarity. It provides a single source of truth for public spending and empowers users to take meaningful action.
 
 ### Core Architecture
-1.  **Automated Ingestion:** A Python-based service monitors a designated `report_inbox` for new expenditure reports. This robust, decoupled architecture ensures the core AI pipeline is resilient to changes in government website designs.
-2.  **AI Data Structuring:** Using **Tesseract OCR** and the **Google Gemini API**, our backend performs deep content analysis. It intelligently extracts and structures every project detail—description, amount, location, and contractor—into a clean, queryable format using a stable batch-processing strategy to manage API rate limits.
-3.  **Centralized Database:** All structured data is stored in a robust **PostgreSQL** database, managed via SQLAlchemy, creating a persistent and scalable national record of MPLADS projects.
-4.  **High-Performance API:** A **FastAPI** backend serves the processed data and provides endpoints for our advanced AI features.
-5.  **Interactive Frontend:** A dynamic and responsive frontend built with **Next.js**, **React**, and **Tailwind CSS** provides an intuitive user experience for data exploration, featuring dashboards and interactive components.
+1.  **Multi-Term Data Ingestion:** Supports automated PDF/OCR ingestion (`report_inbox` + **Tesseract OCR** + **Google Gemini API**) alongside structured CSV/dataset importers for **17th Lok Sabha** work-level MPLADS records and **16th Lok Sabha** historical GoI fund release summaries.
+2.  **Centralized Database:** All structured data is stored in **SQLite** (default local development) or **PostgreSQL**, managed via **SQLAlchemy**, with `Decimal` financial precision and explicit provenance tracking.
+3.  **High-Performance API:** A **FastAPI** backend serves `/api/v1` (16th Lok Sabha Demo, Policy Simulation, Legal Assistant, Insights) and `/api/v2` (17th Lok Sabha Works & 16th Lok Sabha Historical GoI Summary) endpoints.
+4.  **Interactive Frontend:** A dynamic and responsive frontend built with **Next.js**, **React**, **TypeScript**, and **Tailwind CSS** provides a 3-term parliamentary switcher UI, interactive Recharts visualizations, and citizen accountability tools.
 
 ## 3. Key Features 
 
-Netā-Nomics moves beyond simple data visualization to provide powerful, AI-driven tools for investigation and action.
+Project Nigrani moves beyond simple data visualization to provide powerful, AI-driven tools for investigation and action across three parliamentary term modes:
 
-### Feature A: The AI Forensic Investigator
-Our platform's most powerful analysis tool. The AI doesn't just process data; it audits it for red flags.
--   **Multi-Agent System:** Specialized AI agents perform targeted checks for issues like high fund concentration to a single contractor or vague, unauditable project descriptions.
--   **Evidence-Backed Findings:** Every insight generated is programmatically linked to the specific projects in the database that serve as evidence.
--   **Interactive Deep Dives:** Users can click on any AI-generated insight to trigger a **second AI agent**. This agent performs a "deep dive," using the linked evidence to generate a detailed investigative brief, complete with data-driven questions a journalist could ask the official.
+### Feature A: Multi-Term Parliamentary Data & Forensic Investigator
+-   **17th Lok Sabha (2019–2024, `v2`):** Work-level MPLADS dataset (`5,597` Karnataka work rows across `16` target constituencies and `23` implementing agencies) with `Decimal` financial aggregation, explicit provenance (`third_party_unverified_portal_scrape`, `released_amount_inr = NULL`, partial coverage `2023-06-21` to `2024-03-16`), and deterministic analytical risk indicators.
+-   **16th Lok Sabha Historical GoI Summary (2014–2019, `v2`):** Official GoI fund release and unspent balance summary (`17` target Karnataka rows across `16` constituencies including Bellary by-election 2 MPs, as on `21/08/2022`), 5 KPI cards including `Unsanctioned Balance`, and illustrative 6-sector allocation charts.
+-   **16th Lok Sabha Demo (`v1`):** Preserved demo dataset for constituency, project, AI insight, and evidence workflows, with evidence-backed findings and interactive deep dives.
 
-### Feature B: The "AI District Commissioner"
+### Feature B: The "AI District Commissioner" (Policy & Budget Simulation)
 This feature moves from reactive analysis to proactive governance. It answers the question: "Was this money spent wisely?"
--   **Optimal Budget Generation:** The user can click a button to invoke an AI agent acting as a public policy expert. Given a constituency's profile, the AI generates an optimal, needs-based budget allocation.
--   **Instant Visual Comparison:** The platform displays the MP's actual spending pie chart next to the AI's ideal budget pie chart, instantly highlighting potential policy misalignments and neglect of key sectors like education or healthcare.
+-   **Policy Simulation Engine:** `POST /api/v1/budget/generate-optimal` supports `balanced`, `human_capital`, and `water_climate` policy models, using Google Gemini with deterministic fallbacks when `GOOGLE_API_KEY` is absent or the upstream API returns `503`.
+-   **Instant Visual Comparison:** The platform displays the historical spending pie chart next to the simulated optimal budget pie chart, highlighting potential policy misalignments.
 
 ### Feature C: The AI-Powered Legal Assistant
-What happens when data is missing? Netā-Nomics turns a dead end into an action plan.
+What happens when data is missing or anomalies appear? Project Nigrani turns a dead end into an action plan.
 -   **Guided Civic Action:** For constituencies with "Missing" or "Outdated" reports, our **Accountability Action Hub** provides a clear, multi-level escalation path, from a simple email to legal action.
 -   **Automated Document Generation:** The AI Legal Assistant uses Gemini to generate:
     1.  A legally-vetted **RTI (Right to Information) Application** to formally demand the data.
@@ -64,7 +62,7 @@ What happens when data is missing? Netā-Nomics turns a dead end into an action 
 |---------------|-----------------------------------------------|
 | **Frontend**  | Next.js, React, TypeScript, Tailwind CSS, Recharts |
 | **Backend**   | Python, FastAPI, SQLAlchemy                 |
-| **Database**  | PostgreSQL                                    |
+| **Database**  | SQLite (local dev) / PostgreSQL               |
 | **AI / OCR**  | Google Gemini API, Tesseract OCR, Poppler     |
 | **Deployment**| Vercel (Frontend), Docker (Backend)           |
 
@@ -75,10 +73,10 @@ What happens when data is missing? Netā-Nomics turns a dead end into an action 
 ### Prerequisites
 -   Node.js (v18+) and npm
 -   Python (v3.10+) and pip
--   PostgreSQL server
+-   PostgreSQL server (optional; SQLite is supported out of the box for local development)
 -   Tesseract OCR installed and accessible in your system's PATH.
 -   Poppler (for `pdf2image`) installed and accessible in your system's PATH.
--   A Google AI API Key with the "Generative Language API" enabled.
+-   A Google AI API Key (optional; deterministic fallbacks handle missing keys or `503` capacity limits).
 
 ### Backend Setup
 1.  **Clone the repository and navigate to the backend:**
@@ -97,16 +95,16 @@ What happens when data is missing? Netā-Nomics turns a dead end into an action 
     ```
 3.  **Configure Environment Variables:**
     -   Create a file named `.env` in the `backend` directory.
-    -   Add your database URL and Google API key:
+    -   Add your database URL (defaults to local SQLite if omitted) and optional Google API key:
         ```env
-        DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE_NAME"
+        DATABASE_URL="sqlite:///./netanomics.db"
         GOOGLE_API_KEY="YOUR_GEMINI_API_KEY_HERE"
         ```
 4.  **Setup the Database:**
-    -   Ensure your PostgreSQL server is running and you've created the database.
-    -   Run the seeder script to create tables and populate initial data:
+    -   Run the 17th LS and 16th LS Historical importers from the `backend` directory:
         ```bash
-        python seed_db.py
+        python scripts/import_mplads_17ls.py
+        python scripts/import_mplads_16ls.py
         ```
 5.  **Run the Backend Server:**
     ```bash

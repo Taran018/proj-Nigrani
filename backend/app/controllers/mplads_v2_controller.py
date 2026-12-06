@@ -291,3 +291,157 @@ def get_dashboard_v2(
         raise
     except SQLAlchemyError:
         raise HTTPException(status_code=500, detail="Database error while retrieving MPLADS dashboard.")
+
+
+@router.get("/historical-16ls/constituencies", response_model=List[v2_schemas.Historical16ConstituencySummary])
+def get_historical_16ls_constituencies(db: Session = Depends(get_db)):
+    """Return imported 16th Lok Sabha (2014-2019) Karnataka fund summaries (separate from demo and 17th LS)."""
+    try:
+        aliases = (
+            db.query(models.ConstituencyAlias)
+            .filter(models.ConstituencyAlias.is_target_scope.is_(True))
+            .order_by(models.ConstituencyAlias.canonical_name)
+            .all()
+        )
+        rows = (
+            db.query(models.Mplads16FundSummary)
+            .filter(models.Mplads16FundSummary.lok_sabha_number == 16)
+            .all()
+        )
+        by_alias: dict[int, list[models.Mplads16FundSummary]] = {}
+        for r in rows:
+            if r.constituency_alias_id:
+                by_alias.setdefault(r.constituency_alias_id, []).append(r)
+
+        results: List[v2_schemas.Historical16ConstituencySummary] = []
+        for a in aliases:
+            items = by_alias.get(a.id, [])
+            if not items:
+                continue
+            ent = sum((Decimal(str(i.total_entitlement_inr)) for i in items if i.total_entitlement_inr is not None), Decimal("0.00"))
+            rel = sum((Decimal(str(i.total_goi_release_inr)) for i in items if i.total_goi_release_inr is not None), Decimal("0.00"))
+            pend = sum((Decimal(str(i.release_pending_inr)) for i in items if i.release_pending_inr is not None), Decimal("0.00"))
+            unspent = sum((Decimal(str(i.unspent_balance_inr)) for i in items if i.unspent_balance_inr is not None), Decimal("0.00"))
+            reasons = "; ".join(sorted({i.reasons_for_not_rel for i in items if i.reasons_for_not_rel})) or None
+            results.append(
+                v2_schemas.Historical16ConstituencySummary(
+                    constituency_id=a.constituency_id,
+                    constituency_name=a.canonical_name,
+                    url_slug=a.url_slug,
+                    state="Karnataka",
+                    mp_names=[i.mp_name for i in items],
+                    total_entitlement_inr=float(ent),
+                    total_goi_release_inr=float(rel),
+                    release_pending_inr=float(pend),
+                    unspent_balance_inr=float(unspent),
+                    reasons_for_not_rel=reasons,
+                    as_on_date=items[0].as_on_date,
+                    verification_status=items[0].verification_status,
+                )
+            )
+        return results
+    except SQLAlchemyError:
+        raise HTTPException(status_code=500, detail="Database error while retrieving 16th LS historical summaries.")
+
+
+@router.get("/historical-16ls/dashboard/{slug}", response_model=v2_schemas.Historical16DashboardResponse)
+def get_historical_16ls_dashboard(slug: str, db: Session = Depends(get_db)):
+    """Return 16th LS historical fund summary & deterministic forensic indicators for a target constituency."""
+    try:
+        alias = (
+            db.query(models.ConstituencyAlias)
+            .filter(
+                func.lower(models.ConstituencyAlias.url_slug) == slug.lower().strip(),
+                models.ConstituencyAlias.is_target_scope.is_(True),
+            )
+            .first()
+        )
+        if not alias:
+            raise HTTPException(status_code=404, detail="Constituency not found in 16th LS target scope.")
+
+        items = (
+            db.query(models.Mplads16FundSummary)
+            .filter(
+                models.Mplads16FundSummary.constituency_alias_id == alias.id,
+                models.Mplads16FundSummary.lok_sabha_number == 16,
+            )
+            .all()
+        )
+        if not items:
+            raise HTTPException(status_code=404, detail="No imported 16th LS historical records for this constituency.")
+
+        ent = sum((Decimal(str(i.total_entitlement_inr)) for i in items if i.total_entitlement_inr is not None), Decimal("0.00"))
+        rel = sum((Decimal(str(i.total_goi_release_inr)) for i in items if i.total_goi_release_inr is not None), Decimal("0.00"))
+        pend = sum((Decimal(str(i.release_pending_inr)) for i in items if i.release_pending_inr is not None), Decimal("0.00"))
+        unsanc = sum((Decimal(str(i.unsanctioned_balance_inr)) for i in items if i.unsanctioned_balance_inr is not None), Decimal("0.00"))
+        unspent = sum((Decimal(str(i.unspent_balance_inr)) for i in items if i.unspent_balance_inr is not None), Decimal("0.00"))
+
+        indicators: List[v2_schemas.Historical16Indicator] = []
+        if pend > 0:
+            reasons = "; ".join(sorted({i.reasons_for_not_rel for i in items if i.reasons_for_not_rel})) or "Reasons not specified in source"
+            indicators.append(
+                v2_schemas.Historical16Indicator(
+                    id="pending-goi-release",
+                    title=f"Pending GoI Release (₹{float(pend)/1e7:.2f} Cr)",
+                    severity="High" if pend >= Decimal("50000000") else "Medium",
+                    finding=f"₹{float(pend):,.0f} of 16th LS MPLADS entitlement remained unreleased as on 21/08/2022. Source reason: {reasons}",
+                    supporting_figures=f"Entitlement: ₹{float(ent):,.0f} | Released: ₹{float(rel):,.0f} | Pending: ₹{float(pend):,.0f}",
+                )
+            )
+        if unsanc < 0:
+            indicators.append(
+                v2_schemas.Historical16Indicator(
+                    id="negative-unsanctioned",
+                    title="Negative Unsanctioned Balance",
+                    severity="Medium",
+                    finding="Sanctioned commitments exceeded available released funds at the time of reporting.",
+                    supporting_figures=f"UnSanctionBalance: ₹{float(unsanc):,.0f}",
+                )
+            )
+        if unspent >= Decimal("20000000"):
+            indicators.append(
+                v2_schemas.Historical16Indicator(
+                    id="high-unspent-balance",
+                    title=f"Unspent Balance Above ₹2 Cr (₹{float(unspent)/1e7:.2f} Cr)",
+                    severity="Low",
+                    finding="Significant unspent balance remained with the nodal district authority as on 21/08/2022.",
+                    supporting_figures=f"UnspentBalance: ₹{float(unspent):,.0f}",
+                )
+            )
+
+        return v2_schemas.Historical16DashboardResponse(
+            constituency_id=alias.constituency_id,
+            constituency_name=alias.canonical_name,
+            url_slug=alias.url_slug,
+            state="Karnataka",
+            as_on_date=items[0].as_on_date,
+            verification_status=items[0].verification_status,
+            source_dataset=items[0].original_dataset_name,
+            mp_records=[
+                v2_schemas.Historical16MPItem(
+                    mp_name=i.mp_name,
+                    district=i.district,
+                    total_entitlement_inr=_to_float_or_none(i.total_entitlement_inr),
+                    total_goi_release_inr=_to_float_or_none(i.total_goi_release_inr),
+                    release_pending_inr=_to_float_or_none(i.release_pending_inr),
+                    unsanctioned_balance_inr=_to_float_or_none(i.unsanctioned_balance_inr),
+                    unspent_balance_inr=_to_float_or_none(i.unspent_balance_inr),
+                    last_inst_number=i.last_inst_number,
+                    last_inst_year=i.last_inst_year,
+                    last_release_date=i.last_release_date,
+                    pending_installments=i.pending_installments,
+                    reasons_for_not_rel=i.reasons_for_not_rel,
+                )
+                for i in items
+            ],
+            total_entitlement_inr=float(ent),
+            total_goi_release_inr=float(rel),
+            release_pending_inr=float(pend),
+            unsanctioned_balance_inr=float(unsanc),
+            unspent_balance_inr=float(unspent),
+            forensic_indicators=indicators,
+        )
+    except HTTPException:
+        raise
+    except SQLAlchemyError:
+        raise HTTPException(status_code=500, detail="Database error while retrieving 16th LS dashboard.")

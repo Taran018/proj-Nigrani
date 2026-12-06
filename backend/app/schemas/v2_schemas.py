@@ -46,6 +46,66 @@ class ConstituencySummaryV2(BaseModel):
     source_dataset: str
 
 
+class Historical16MPItem(BaseModel):
+    mp_name: str
+    district: Optional[str] = None
+    total_entitlement_inr: Optional[float] = None
+    total_goi_release_inr: Optional[float] = None
+    release_pending_inr: Optional[float] = None
+    unsanctioned_balance_inr: Optional[float] = None
+    unspent_balance_inr: Optional[float] = None
+    last_inst_number: Optional[str] = None
+    last_inst_year: Optional[str] = None
+    last_release_date: Optional[date] = None
+    pending_installments: Optional[str] = None
+    reasons_for_not_rel: Optional[str] = None
+
+
+class Historical16Indicator(BaseModel):
+    id: str
+    title: str
+    severity: str
+    finding: str
+    supporting_figures: str
+
+
+class Historical16ConstituencySummary(BaseModel):
+    constituency_id: Optional[int]
+    constituency_name: str
+    url_slug: str
+    state: str
+    lok_sabha_number: int = 16
+    data_source_type: str = "historical_import"
+    mp_names: List[str]
+    total_entitlement_inr: Optional[float] = None
+    total_goi_release_inr: Optional[float] = None
+    release_pending_inr: Optional[float] = None
+    unspent_balance_inr: Optional[float] = None
+    reasons_for_not_rel: Optional[str] = None
+    as_on_date: date
+    verification_status: str
+
+
+class Historical16DashboardResponse(BaseModel):
+    constituency_id: Optional[int]
+    constituency_name: str
+    url_slug: str
+    state: str
+    parliamentary_term: str = "16th Lok Sabha (2014-2019)"
+    lok_sabha_number: int = 16
+    data_source_type: str = "historical_import"
+    as_on_date: date
+    verification_status: str
+    source_dataset: str
+    mp_records: List[Historical16MPItem]
+    total_entitlement_inr: Optional[float] = None
+    total_goi_release_inr: Optional[float] = None
+    release_pending_inr: Optional[float] = None
+    unsanctioned_balance_inr: Optional[float] = None
+    unspent_balance_inr: Optional[float] = None
+    forensic_indicators: List[Historical16Indicator]
+
+
 class ImplementingAgencySummaryV2(BaseModel):
     id: int
     ida_name: str
@@ -92,3 +152,63 @@ class DashboardResponseV2(BaseModel):
     data_coverage_notice: str
     verification_status: str
     source_dataset: str
+
+
+class Historical16MPItem(BaseModel):
+    mp_name: str
+    district: Optional[str] = None
+    total_entitlement_inr: Optional[float] = None
+    total_goi_release_inr: Optional[float] = None
+    release_pending_inr: Optional[float] = None
+    unsanctioned_balance_inr: Optional[float] = None
+    unspent_balance_inr: Optional[float] = None
+    last_inst_number: Optional[str] = None
+    last_inst_year: Optional[str] = None
+    last_release_date: Optional[date] = None
+    pending_installments: Optional[str] = None
+    reasons_for_not_rel: Optional[str] = None
+
+
+class Historical16Indicator(BaseModel):
+    id: str
+    title: str
+    severity: str
+    finding: str
+    supporting_figures: str
+
+
+class Historical16ConstituencySummary(BaseModel):
+    constituency_id: Optional[int]
+    constituency_name: str
+    url_slug: str
+    state: str
+    lok_sabha_number: int = 16
+    data_source_type: str = "historical_import"
+    mp_names: List[str]
+    total_entitlement_inr: Optional[float] = None
+    total_goi_release_inr: Optional[float] = None
+    release_pending_inr: Optional[float] = None
+    unspent_balance_inr: Optional[float] = None
+    reasons_for_not_rel: Optional[str] = None
+    as_on_date: date
+    verification_status: str
+
+
+class Historical16DashboardResponse(BaseModel):
+    constituency_id: Optional[int]
+    constituency_name: str
+    url_slug: str
+    state: str
+    parliamentary_term: str = "16th Lok Sabha (2014-2019)"
+    lok_sabha_number: int = 16
+    data_source_type: str = "historical_import"
+    as_on_date: date
+    verification_status: str
+    source_dataset: str
+    mp_records: List[Historical16MPItem]
+    total_entitlement_inr: Optional[float] = None
+    total_goi_release_inr: Optional[float] = None
+    release_pending_inr: Optional[float] = None
+    unsanctioned_balance_inr: Optional[float] = None
+    unspent_balance_inr: Optional[float] = None
+    forensic_indicators: List[Historical16Indicator]

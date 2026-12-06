@@ -1,3 +1,4 @@
+import os
 import google.generativeai as genai
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -20,6 +21,26 @@ def generate_all_legal_documents(request: schemas.LegalRequest):
     a First Appeal, and a preliminary PIL brief for a lawyer.
     """
     pio_address = get_pio_address(request.constituency_name)
+
+    if not os.getenv("GOOGLE_API_KEY"):
+        return schemas.LegalDocsResponse(
+            rti_application=(
+                f"To,\n{pio_address}\n\n"
+                f"Subject: Request for Information under Section 6(1) of the RTI Act, 2005 — MPLADS ({request.constituency_name})\n\n"
+                f"Respected Sir/Madam,\nPlease provide certified copies of MPLADS expenditure statements, utilization certificates, "
+                f"and work-wise status for {request.constituency_name} (MP: {request.mp_name}). Context: {request.finding}.\n\nSincerely,\n[Applicant Name]"
+            ),
+            first_appeal=(
+                f"To,\nFirst Appellate Authority,\n{pio_address}\n\n"
+                f"Subject: First Appeal under Section 19(1) of the RTI Act, 2005 (Preliminary Template — requires original RTI filing date & reference).\n\n"
+                f"Respected Sir/Madam,\nThis is a preliminary appeal template regarding MPLADS disclosure for {request.constituency_name} ({request.finding})."
+            ),
+            pil_brief=(
+                f"Preliminary Note for Counsel (Requires Legal Review): Potential public-interest transparency gap in MPLADS "
+                f"disclosures for {request.constituency_name} (MP: {request.mp_name}). Context: {request.finding}. "
+                f"(Generated via deterministic template because GOOGLE_API_KEY is not configured.)"
+            ),
+        )
 
     try:
 
@@ -68,6 +89,11 @@ def generate_all_legal_documents(request: schemas.LegalRequest):
             pil_brief=pil_response.text.strip()
         )
     except Exception as e:
-
+        msg = str(e).lower()
+        if "503" in msg or "unavailable" in msg or "capacity" in msg or "resourceexhausted" in msg:
+            raise HTTPException(
+                status_code=503,
+                detail="Gemini AI service is temporarily unavailable due to capacity limits. Please retry shortly.",
+            )
         print(f"AI Model or Generation Error: {e}")
         raise HTTPException(status_code=500, detail=f"An error occurred while generating documents: {e}")

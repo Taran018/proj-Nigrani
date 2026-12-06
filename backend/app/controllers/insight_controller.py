@@ -40,6 +40,11 @@ def get_insight_detail(request: InsightDetailRequest, db: Session = Depends(get_
             brief += f"  - **Contractor:** {project.contractor_ngo_name or 'N/A'}\n"
             brief += f"  - **Auditor's Note:** {evidence.reasoning}\n\n"
         
+        if not os.getenv("GOOGLE_API_KEY"):
+            return schemas.InsightDetailResponse(
+                detailed_brief=brief + "\n*Gemini AI is not configured (`GOOGLE_API_KEY` unset); showing evidence-only brief.*"
+            )
+
         model = genai.GenerativeModel("gemini-2.0-flash")
         prompt = f"Based on the following evidence brief, generate 2 specific, data-driven questions a journalist could ask an MP:\n\n{brief}"
         response = model.generate_content(prompt)
@@ -48,5 +53,11 @@ def get_insight_detail(request: InsightDetailRequest, db: Session = Depends(get_
 
         return schemas.InsightDetailResponse(detailed_brief=final_brief)
     except Exception as e:
+        msg = str(e).lower()
+        if "503" in msg or "unavailable" in msg or "capacity" in msg or "resourceexhausted" in msg:
+            raise HTTPException(
+                status_code=503,
+                detail="Gemini AI service is temporarily unavailable due to capacity limits. Please retry shortly.",
+            )
         print(f"Insight detail generation error: {e}")
         raise HTTPException(status_code=500, detail=str(e))

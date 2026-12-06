@@ -200,3 +200,44 @@ class MpladsWork(Base):
     import_batch = relationship("DataImportBatch", back_populates="works")
     constituency_alias = relationship("ConstituencyAlias", back_populates="works")
     implementing_agency = relationship("ImplementingAgency", back_populates="works")
+
+
+class Mplads16FundSummary(Base):
+    """16th Lok Sabha (2014-2019) MP/Constituency-wise GoI Release & Fund Summary (as on 21/08/2022)."""
+
+    __tablename__ = "mplads_16ls_fund_summaries"
+    id = Column(Integer, primary_key=True, index=True)
+    import_batch_id = Column(Integer, ForeignKey("data_import_batches.id"), nullable=False, index=True)
+    constituency_id = Column(Integer, ForeignKey("constituencies.id"), nullable=True, index=True)
+    constituency_alias_id = Column(Integer, ForeignKey("constituency_aliases.id"), nullable=True, index=True)
+
+    lok_sabha_number = Column(Integer, nullable=False, default=16, index=True)
+    data_source_type = Column(String(32), nullable=False, default="historical_import")
+    state = Column(String(64), nullable=False)
+    source_sno = Column(Integer, nullable=False)
+    mp_name = Column(String(255), nullable=False, index=True)
+    source_constituency = Column(String(128), nullable=False, index=True)
+    district = Column(String(128), nullable=True)
+
+    total_entitlement_inr = Column(Numeric(14, 2), nullable=True)
+    total_goi_release_inr = Column(Numeric(14, 2), nullable=True)
+    release_pending_inr = Column(Numeric(14, 2), nullable=True)
+    unsanctioned_balance_inr = Column(Numeric(14, 2), nullable=True)
+    unspent_balance_inr = Column(Numeric(14, 2), nullable=True)
+
+    last_inst_number = Column(String(16), nullable=True)
+    last_inst_year = Column(String(32), nullable=True)
+    last_release_date = Column(Date, nullable=True)
+    last_rel_amount_inr = Column(Numeric(14, 2), nullable=True)
+    pending_installments = Column(Text, nullable=True)
+    reasons_for_not_rel = Column(Text, nullable=True)
+
+    ls_start_year = Column(Integer, nullable=False, default=2014)
+    ls_end_year = Column(Integer, nullable=False, default=2019)
+    as_on_date = Column(Date, nullable=False, default=lambda: datetime.date(2022, 8, 21))
+    original_dataset_name = Column(String(255), nullable=False)
+    verification_status = Column(String(64), nullable=False, default="historical_import_mospi_summary")
+
+    __table_args__ = (
+        UniqueConstraint("lok_sabha_number", "source_sno", name="uq_mplads16_ls_sno"),
+    )
