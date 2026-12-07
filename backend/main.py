@@ -49,6 +49,12 @@ origins = [
     "http://127.0.0.1:3000",
     "http://127.0.0.1:3001",
 ]
+extra_origins = os.getenv("CORS_ORIGINS", "")
+frontend_url = os.getenv("FRONTEND_URL", "")
+for candidate in [*(extra_origins.split(",")), frontend_url]:
+    cleaned = candidate.strip().rstrip("/")
+    if cleaned and cleaned not in origins:
+        origins.append(cleaned)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,

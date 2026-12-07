@@ -133,6 +133,25 @@ What happens when data is missing or anomalies appear? Project Nigrani turns a d
     ```
     The application will be available at `http://localhost:3000`.
 
+### Render Deployment (Production)
+1. **PostgreSQL Database:** Create a Render PostgreSQL instance and copy its **Internal Database URL** (for the backend) and **External Database URL** (for one-time migration).
+2. **Backend Web Service:**
+   - **Root Directory:** `backend`
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT`
+   - **Environment Variables:** `DATABASE_URL` (Internal Database URL), `FRONTEND_URL` (your Render frontend URL), and optionally `GOOGLE_API_KEY`.
+3. **Migrate Data (SQLite → Render PostgreSQL):**
+   ```bash
+   cd backend
+   python scripts/migrate_sqlite_to_postgres.py --dry-run
+   python scripts/migrate_sqlite_to_postgres.py --postgres-url "<RENDER_EXTERNAL_DATABASE_URL>"
+   ```
+4. **Frontend Web Service:**
+   - **Root Directory:** `frontend`
+   - **Build Command:** `npm install && npm run build`
+   - **Start Command:** `npm run start`
+   - **Environment Variables:** `NEXT_PUBLIC_API_URL` (your Render backend URL).
+
 ---
 
 ## 6. Future Roadmap
